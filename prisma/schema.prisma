@@ -1,0 +1,304 @@
+// Prisma schema — event-centric travel marketplace (MVP).
+// Local development uses SQLite (zero external services).
+// For production, switch `provider` to "postgresql" and set DATABASE_URL.
+// Notes: SQLite has no Prisma enums, so status/type fields are strings validated in app code.
+// All money values are INTEGER minor units (paise).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Identity & access ----------
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  homeCity     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  roles         UserRole[]
+  sessions      Session[]
+  memberships   OrganizationMember[]
+  tripPlans     TripPlan[]
+  clicks        ProviderClick[]
+  auditLogs     AuditLog[]      @relation("AuditActor")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  name        String           @unique
+  label       String
+  description String?
+  permissions RolePermission[]
+  users       UserRole[]
+}
+
+model Permission {
+  id    String           @id @default(cuid())
+  name  String           @unique
+  label String
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  type      String // ORGANIZER | PARTNER
+  status    String   @default("ACTIVE")
+  createdAt DateTime @default(now())
+
+  members OrganizationMember[]
+  events  Event[]
+}
+
+model OrganizationMember {
+  id             String       @id @default(cuid())
+  organizationId String
+  userId         String
+  role           String       @default("OWNER")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String?
+  detail     String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+// ---------- Events ----------
+
+model EventCategory {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  name        String
+  description String?
+  events      Event[]
+}
+
+model Venue {
+  id      String  @id @default(cuid())
+  slug    String  @unique
+  name    String
+  city    String // city slug, matches engine city catalog
+  cityName String
+  state   String
+  address String
+  lat     Float
+  lng     Float
+  events  Event[]
+}
+
+model Event {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  title        String
+  subtitle     String?
+  description  String
+  imageUrl     String
+  imageAlt     String?
+
+  categoryId String
+  category   EventCategory @relation(fields: [categoryId], references: [id])
+  venueId    String
+  venue      Venue         @relation(fields: [venueId], references: [id])
+
+  organizerOrgId String?
+  organizer      Organization? @relation(fields: [organizerOrgId], references: [id], onDelete: SetNull)
+
+  startsAt DateTime
+  endsAt   DateTime
+  timezone String   @default("Asia/Kolkata")
+  currency String   @default("INR")
+
+  // DRAFT | SUBMITTED | PUBLISHED | REJECTED | ARCHIVED
+  status String @default("DRAFT")
+  isFeatured Boolean @default(false)
+
+  // Provenance & verification (required for every event)
+  source        String   @default("curated")
+  sourceId      String?
+  sourceUrl     String?
+  confidence    String   @default("demo") // demo | verified | live_provider
+  lastSyncedAt  DateTime @default(now())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ticketTypes TicketType[]
+  tripPlans   TripPlan[]
+
+  @@unique([source, sourceId])
+  @@index([status, startsAt])
+  @@index([categoryId])
+  @@index([venueId])
+}
+
+model TicketType {
+  id           String @id @default(cuid())
+  eventId      String
+  event        Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name         String
+  description  String?
+  pricePaise   Int
+  availability String @default("available") // available | limited | sold_out | unknown
+  sortOrder    Int    @default(0)
+
+  @@index([eventId])
+}
+
+// ---------- Providers & referrals ----------
+
+model Provider {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  name          String
+  category      String // transport | hotel | tickets | food | local_transport
+  isDevelopment Boolean  @default(false)
+  status        String   @default("ACTIVE") // ACTIVE | DISABLED
+  homepageUrl   String?
+  createdAt     DateTime @default(now())
+
+  clicks ProviderClick[]
+}
+
+model ProviderClick {
+  id           String   @id @default(cuid())
+  providerId   String
+  provider     Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  offerRef     String
+  category     String
+  targetUrl    String
+  userId       String?
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  tripPlanId   String?
+  path         String?
+  userAgent    String?
+  createdAt    DateTime @default(now())
+
+  @@index([providerId, createdAt])
+  @@index([createdAt])
+}
+
+// ---------- Trip planning ----------
+
+model TripPlan {
+  id              String   @id @default(cuid())
+  userId          String?
+  user            User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId         String
+  event           Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  originCity      String
+  destinationCity String
+  planType        String
+  label           String
+  travelers       Int
+  departDate      String
+  returnDate      String
+  totalPaise      Int
+  perPersonPaise  Int
+  currency        String   @default("INR")
+  inputJson       String
+  resultJson      String
+  createdAt       DateTime @default(now())
+
+  items TripPlanItem[]
+
+  @@index([userId, createdAt])
+  @@index([eventId])
+}
+
+model TripPlanItem {
+  id            String   @id @default(cuid())
+  tripPlanId    String
+  tripPlan      TripPlan @relation(fields: [tripPlanId], references: [id], onDelete: Cascade)
+  category      String
+  title         String
+  detail        String?
+  pricePaise    Int
+  sourceType    String
+  providerSlug  String?
+  offerRef      String?
+  bookingUrl    String?
+  meta          String?
+
+  @@index([tripPlanId])
+}
+
+// ---------- Analytics & settings ----------
+
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  name      String
+  userId    String?
+  path      String?
+  props     String?
+  createdAt DateTime @default(now())
+
+  @@index([name, createdAt])
+}
+
+model FeatureFlag {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  enabled     Boolean  @default(false)
+  description String?
+  updatedAt   DateTime @updatedAt
+}
+
+model SystemSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}
