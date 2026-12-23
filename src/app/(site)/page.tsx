@@ -1,16 +1,18 @@
-import Image from "next/image";
 import Link from "next/link";
 import { getPublishedEvents, priceRange, toEventContext } from "@/lib/events";
 import { formatDateIST, formatINR } from "@/lib/format";
-import { brand } from "@/lib/brand";
 import { CITIES } from "@/lib/engine/catalog";
 import { generateTripPlans, suggestTripDates } from "@/lib/engine/plan";
 import { EventCard, EventRow, type CardEvent } from "@/components/events/EventCard";
 import { ScrollRail } from "@/components/events/ScrollRail";
 import { BudgetQuickPlanner } from "@/components/events/BudgetQuickPlanner";
+import { CategoryShowcase } from "@/components/events/CategoryShowcase";
 import { HeroIntro } from "@/components/motion/HeroIntro";
 import { Reveal } from "@/components/motion/Reveal";
 import { SmoothScroll } from "@/components/motion/SmoothScroll";
+import { ParallaxImage } from "@/components/motion/ParallaxImage";
+import { PosterMarquee } from "@/components/motion/PosterMarquee";
+import { CountUp } from "@/components/motion/CountUp";
 import { IconArrowRight, IconArrowUpRight } from "@/components/ui/Icons";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +24,20 @@ const CATEGORY_COPY: Record<string, { title: string; note: string }> = {
   comedy: { title: "Comedy", note: "Open mics to headliners" },
   culture: { title: "Culture & Ideas", note: "Dance, design and big thinking" },
 };
+
+const HERO_TICKER = [
+  "Mumbai",
+  "Delhi NCR",
+  "Bengaluru",
+  "Pune",
+  "Hyderabad",
+  "Chandigarh",
+  "Concerts",
+  "Festivals",
+  "Comedy",
+  "Sport",
+  "Culture",
+];
 
 function toCard(e: Awaited<ReturnType<typeof getPublishedEvents>>[number]): CardEvent {
   return {
@@ -41,6 +57,7 @@ interface SampleTrip {
   slug: string;
   eventTitle: string;
   originName: string;
+  originSlug: string;
   cityName: string;
   nights: number;
   totalPaise: number;
@@ -56,15 +73,25 @@ export default async function HomePage() {
   const heroFeature = featured[0] ?? events[0];
   const sideFeatures = featured.slice(1, 3);
 
-  const categoryCounts = new Map<string, { name: string; slug: string; count: number }>();
+  const categoryMap = new Map<string, { name: string; slug: string; count: number; image: string }>();
   for (const e of events) {
-    const prev = categoryCounts.get(e.category.slug);
-    categoryCounts.set(e.category.slug, {
+    const prev = categoryMap.get(e.category.slug);
+    categoryMap.set(e.category.slug, {
       name: e.category.name,
       slug: e.category.slug,
       count: (prev?.count ?? 0) + 1,
+      image: prev?.image ?? e.imageUrl,
     });
   }
+  const categories = [...categoryMap.values()].map((c, i) => ({
+    slug: c.slug,
+    name: c.name,
+    title: CATEGORY_COPY[c.slug]?.title ?? c.name,
+    note: CATEGORY_COPY[c.slug]?.note ?? "",
+    count: c.count,
+    image: c.image,
+    index: i,
+  }));
 
   // Real sample trips computed by the same deterministic engine the planner uses.
   const sampleTrips: SampleTrip[] = [];
@@ -98,6 +125,7 @@ export default async function HomePage() {
         slug: ev.slug,
         eventTitle: ev.title,
         originName: originCity?.name ?? spec.origin,
+        originSlug: spec.origin,
         cityName: ev.venue.cityName,
         nights: plan.hotelNights,
         totalPaise: plan.totalPaise,
@@ -108,6 +136,7 @@ export default async function HomePage() {
       // skip sample if not feasible
     }
   }
+  const bestSamplePaise = sampleTrips.length > 0 ? Math.min(...sampleTrips.map((t) => t.totalPaise)) : null;
 
   const quickEvents = events.map((e) => ({
     slug: e.slug,
@@ -117,40 +146,60 @@ export default async function HomePage() {
     fromPaise: priceRange(e.ticketTypes).minPaise,
   }));
   const quickCities = CITIES.map((c) => ({ slug: c.slug, name: c.name }));
+  const heroPosters = events.map((e) => ({
+    slug: e.slug,
+    title: e.title,
+    imageUrl: e.imageUrl,
+    imageAlt: e.imageAlt,
+  }));
 
   return (
     <>
       <SmoothScroll />
 
       {/* ---------- Hero ---------- */}
-      <section className="relative overflow-hidden bg-ink text-paper">
-        <HeroIntro className="container-x grid gap-10 pb-10 pt-10 lg:grid-cols-12 lg:gap-8 lg:pb-16 lg:pt-14">
-          <div className="flex flex-col justify-between lg:col-span-7">
-            <div>
-              <p data-hero-fade className="eyebrow flex items-center gap-2.5 text-signal">
-                <span className="inline-block h-1.5 w-1.5 bg-signal" aria-hidden="true" />
-                Music / Sport / Culture / Experiences
-              </p>
-              <h1 className="display-hero mt-6">
-                <span className="block overflow-hidden py-[0.05em]">
-                  <span data-hero-line className="block">
-                    Your next
-                  </span>
+      <section className="relative isolate flex min-h-[86svh] flex-col overflow-hidden bg-ink text-paper">
+        <div data-hero-media className="absolute inset-0 -z-10">
+          <ParallaxImage
+            src="/images/wide-gold.jpg"
+            alt="Hands in the air under golden stage lights at a night concert"
+            className="absolute inset-0"
+            sizes="100vw"
+            priority
+            strength={52}
+            dim={0.64}
+            imgClassName="hero-zoom"
+          />
+        </div>
+
+        <HeroIntro className="container-x relative z-10 flex flex-1 flex-col justify-between gap-12 pb-10 pt-10 lg:pb-12 lg:pt-16">
+          <div className="max-w-5xl">
+            <p data-hero-fade className="eyebrow flex items-center gap-2.5 text-signal">
+              <span className="inline-block h-1.5 w-1.5 bg-signal" aria-hidden="true" />
+              Music / Sport / Culture / Experiences
+            </p>
+            <h1 className="display-hero mt-6 max-w-[13ch]">
+              <span className="block overflow-hidden py-[0.05em]">
+                <span data-hero-line className="block">
+                  Your next
                 </span>
-                <span className="block overflow-hidden py-[0.05em]">
-                  <span data-hero-line className="block text-signal">
-                    Experience
-                  </span>
+              </span>
+              <span className="block overflow-hidden py-[0.05em]">
+                <span data-hero-line className="block text-signal">
+                  Experience
                 </span>
-                <span className="block overflow-hidden py-[0.05em]">
-                  <span data-hero-line className="block">
-                    <span className="serif-accent normal-case">starts here.</span>
-                  </span>
+              </span>
+              <span className="block overflow-hidden py-[0.05em]">
+                <span data-hero-line className="block">
+                  <span className="serif-accent normal-case">starts here.</span>
                 </span>
-              </h1>
-            </div>
-            <div className="mt-8 max-w-xl">
-              <p data-hero-fade className="text-[15px] leading-relaxed text-paper/75 sm:text-base">
+              </span>
+            </h1>
+          </div>
+
+          <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-7">
+              <p data-hero-fade className="max-w-xl text-[15px] leading-relaxed text-paper/80 sm:text-lg">
                 The event is only the beginning. Find the moments worth travelling for. Plan the whole journey. Make
                 every rupee count.
               </p>
@@ -162,56 +211,79 @@ export default async function HomePage() {
                   Plan your trip
                 </Link>
               </div>
-              <p data-hero-fade className="mt-5 text-xs text-paper/50">
+              <p data-hero-fade className="mt-5 text-xs text-paper/55">
                 Free to plan · No account needed to try · Works as an installable app
               </p>
             </div>
-          </div>
-          <div className="lg:col-span-5">
-            <div data-hero-media className="relative aspect-[4/5] w-full overflow-hidden sm:aspect-[16/10] lg:aspect-[4/5]">
-              <Image
-                src="/images/hero.jpg"
-                alt="Crowd at a night festival under warm stage lights"
-                fill
-                priority
-                sizes="(min-width: 1024px) 42vw, 100vw"
-                className="object-cover"
-              />
-              <div className="absolute inset-x-4 bottom-4 flex flex-wrap items-end justify-between gap-3 border border-paper/25 bg-ink p-4">
-                <div>
-                  <p className="eyebrow text-paper/55">Open for planning</p>
-                  <p className="tnum mt-1.5 font-display text-2xl font-semibold">
-                    {events.length} events · {cityCount} cities
-                  </p>
+
+            <div data-hero-fade className="lg:col-span-5 lg:justify-self-end">
+              <div className="w-full border border-paper/25 bg-ink/95 p-5 sm:p-6 lg:max-w-md">
+                <div className="flex items-center justify-between gap-3 border-b border-dashed border-paper/25 pb-4">
+                  <p className="eyebrow text-paper/60">Open for planning</p>
+                  <span className="badge border-signal text-signal">Dev preview</span>
                 </div>
-                <Link href="/events" className="btn btn-primary btn-sm shrink-0">
-                  See what&apos;s on
-                </Link>
+                <dl className="mt-4 grid grid-cols-2 gap-6">
+                  <div>
+                    <dt className="eyebrow text-paper/50">Events</dt>
+                    <dd className="mt-1 font-display text-3xl font-semibold leading-none sm:text-4xl">
+                      <CountUp value={events.length} />
+                    </dd>
+                    <dd className="mt-1.5 text-xs text-paper/55">ready to plan</dd>
+                  </div>
+                  <div>
+                    <dt className="eyebrow text-paper/50">Cities</dt>
+                    <dd className="mt-1 font-display text-3xl font-semibold leading-none sm:text-4xl">
+                      <CountUp value={cityCount} />
+                    </dd>
+                    <dd className="mt-1.5 text-xs text-paper/55">across India</dd>
+                  </div>
+                </dl>
+                {bestSamplePaise !== null ? (
+                  <div className="mt-5 flex flex-wrap items-end justify-between gap-4 border-t border-paper/15 pt-4">
+                    <div>
+                      <p className="eyebrow text-paper/50">Lowest weekend trip</p>
+                      <p className="mt-1 font-display text-2xl font-semibold leading-none text-signal sm:text-3xl">
+                        <CountUp value={bestSamplePaise} format={(n) => formatINR(Math.round(n))} />
+                      </p>
+                      <p className="mt-1.5 text-xs text-paper/55">complete trip, two people · demo prices</p>
+                    </div>
+                    <Link href="/events" className="btn btn-primary btn-sm shrink-0">
+                      See what&apos;s on
+                    </Link>
+                  </div>
+                ) : (
+                  <Link href="/events" className="btn btn-primary btn-sm mt-5">
+                    See what&apos;s on
+                  </Link>
+                )}
               </div>
             </div>
-            <p data-hero-chip className="mt-4 hidden text-right text-[11px] uppercase tracking-eyebrow text-paper/45 lg:block">
-              Development preview — demo listings and estimated prices
-            </p>
           </div>
         </HeroIntro>
 
-        <div className="ticker-mask ticker-paused overflow-hidden border-y border-paper/15 py-3.5">
-          <div className="ticker-track" aria-hidden="true">
-            {[0, 1].map((dup) => (
-              <div key={dup} className="flex items-center gap-8">
-                {["Mumbai", "Delhi NCR", "Bengaluru", "Pune", "Hyderabad", "Chandigarh", "Concerts", "Festivals", "Comedy", "Sport", "Culture"].map(
-                  (item) => (
-                    <span key={`${dup}-${item}`} className="flex items-center gap-8 font-display text-sm font-semibold uppercase tracking-[0.16em] text-paper/80">
-                      {item}
-                      <span className="inline-block h-1.5 w-1.5 rotate-45 bg-signal" />
-                    </span>
-                  ),
-                )}
-              </div>
-            ))}
-          </div>
+        <div className="relative z-10 border-t border-paper/15 bg-ink/70">
+          <PosterMarquee events={heroPosters} size="sm" duration={64} label="Posters of events open for planning" />
         </div>
       </section>
+
+      {/* ---------- City / category ticker ---------- */}
+      <div className="ticker-mask ticker-paused overflow-hidden border-b border-ink/15 bg-paper py-3.5">
+        <div className="ticker-track" aria-hidden="true">
+          {[0, 1].map((dup) => (
+            <div key={dup} className="flex items-center gap-8">
+              {HERO_TICKER.map((item) => (
+                <span
+                  key={`${dup}-${item}`}
+                  className="flex items-center gap-8 font-display text-sm font-semibold uppercase tracking-[0.16em] text-ink/80"
+                >
+                  {item}
+                  <span className="inline-block h-1.5 w-1.5 rotate-45 bg-signal" />
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* ---------- Quick search ---------- */}
       <section className="border-b border-ink/15 bg-paper">
@@ -232,7 +304,11 @@ export default async function HomePage() {
             </button>
           </form>
           <p className="text-sm text-ink-60">
-            Can&apos;t decide? <Link href="#plan" className="link-editorial font-medium text-ink">Start with your budget</Link>.
+            Can&apos;t decide?{" "}
+            <Link href="#plan" className="link-editorial font-medium text-ink">
+              Start with your budget
+            </Link>
+            .
           </p>
         </div>
       </section>
@@ -271,7 +347,9 @@ export default async function HomePage() {
                   className="group flex items-center justify-between gap-4 border border-ink/15 p-5 transition-colors hover:border-ink hover:bg-ink hover:text-paper"
                 >
                   <div>
-                    <p className="eyebrow text-signal">{featured[3].category.name} · {formatDateIST(featured[3].startsAt)}</p>
+                    <p className="eyebrow text-signal">
+                      {featured[3].category.name} · {formatDateIST(featured[3].startsAt)}
+                    </p>
                     <p className="mt-1.5 font-display text-xl font-semibold tracking-tight">{featured[3].title}</p>
                     <p className="mt-1 text-sm opacity-70">
                       {featured[3].venue.name} · {featured[3].venue.cityName}
@@ -316,29 +394,14 @@ export default async function HomePage() {
           <h2 className="display-section mt-3">
             Pick your <span className="serif-accent">night out.</span>
           </h2>
+          <p className="mt-4 max-w-md text-sm text-ink-60">
+            Hover a row to see the room before you pick it.
+          </p>
         </Reveal>
-        <div className="mt-10 border-b border-ink/15">
-          {[...categoryCounts.values()].map((c, i) => (
-            <Reveal key={c.slug} delay={i * 0.04}>
-              <Link
-                href={`/events?category=${c.slug}`}
-                className="group grid grid-cols-[36px_1fr_auto] items-center gap-4 border-t border-ink/15 px-2 py-4 transition-colors hover:bg-ink hover:text-paper sm:grid-cols-[56px_1fr_1fr_auto] sm:px-4 sm:py-5"
-              >
-                <span className="num-tag group-hover:text-signal">0{i + 1}</span>
-                <span className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
-                  {CATEGORY_COPY[c.slug]?.title ?? c.name}
-                </span>
-                <span className="hidden text-sm text-ink-60 group-hover:text-paper/70 sm:block">
-                  {CATEGORY_COPY[c.slug]?.note} · {c.count} event{c.count === 1 ? "" : "s"}
-                </span>
-                <IconArrowUpRight className="h-5 w-5 opacity-50 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:opacity-100" />
-              </Link>
-            </Reveal>
-          ))}
-        </div>
+        <CategoryShowcase categories={categories} />
       </section>
 
-      {/* ---------- On the calendar ---------- */}
+      {/* ---------- 04 On the calendar ---------- */}
       <section className="container-x pt-16 lg:pt-24">
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -362,62 +425,87 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ---------- 05 Trip inspiration ---------- */}
-      <section className="mt-20 bg-ink text-paper lg:mt-28">
-        <div className="container-x grid gap-10 py-16 lg:grid-cols-12 lg:items-center lg:py-24">
-          <Reveal className="lg:col-span-5">
-            <div className="relative aspect-[4/5] overflow-hidden">
-              <Image
-                src="/images/editorial-singer.jpg"
-                alt="Singer performing under red and blue stage light"
-                fill
-                sizes="(min-width:1024px) 40vw, 100vw"
-                className="object-cover"
-              />
-            </div>
+      {/* ---------- 05 Trip inspiration (full-bleed image) ---------- */}
+      <section className="relative isolate mt-20 overflow-hidden bg-ink text-paper lg:mt-28">
+        <ParallaxImage
+          src="/images/wide-crowd.jpg"
+          alt=""
+          className="absolute inset-0 -z-10"
+          sizes="100vw"
+          strength={60}
+          dim={0.8}
+        />
+        <div className="container-x relative z-10 py-16 lg:py-28">
+          <Reveal>
+            <p className="num-tag">05 / Complete event trips</p>
+            <h2 className="display-section mt-3 max-w-3xl text-paper">
+              One weekend. One concert. <span className="serif-accent text-signal">One unforgettable city.</span>
+            </h2>
+            <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-paper/75">
+              These are real plans from our planning engine — ticket, return travel, a bed near the venue, food and
+              local transport, added up for two people. Change one part and the total updates instantly.
+            </p>
           </Reveal>
-          <div className="lg:col-span-7">
-            <Reveal>
-              <p className="num-tag">05 / Complete event trips</p>
-              <h2 className="display-section mt-3 max-w-xl text-paper">
-                One weekend. One concert. <span className="serif-accent text-signal">One unforgettable city.</span>
-              </h2>
-              <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-paper/70">
-                These are real plans from our planning engine — ticket, return travel, a bed near the venue, food and
-                local transport, added up for two people. Change one part and the total updates instantly.
-              </p>
-            </Reveal>
-            <div className="mt-8 border-t border-paper/15">
+
+          <div className="mt-10 grid gap-10 lg:grid-cols-12 lg:gap-14">
+            <div className="border-t border-paper/20 lg:col-span-7">
               {sampleTrips.map((t, i) => (
-                <Reveal key={t.slug} delay={i * 0.06}>
+                <Reveal key={t.slug} delay={i * 0.07}>
                   <Link
-                    href={`/plan/${t.slug}?from=${encodeURIComponent(CITIES.find((c) => c.name === t.originName)?.slug ?? "chandigarh")}&t=${t.travelers}&budget=25000`}
-                    className="group grid grid-cols-[1fr_auto] items-center gap-4 border-b border-paper/15 py-5 transition-colors hover:text-signal"
+                    href={`/plan/${t.slug}?from=${encodeURIComponent(t.originSlug)}&t=${t.travelers}&budget=25000`}
+                    className="group grid grid-cols-[1fr_auto] items-center gap-4 border-b border-paper/15 py-6 transition-all duration-300 hover:pl-2 hover:text-signal sm:gap-6"
                   >
-                    <div>
-                      <p className="eyebrow text-paper/45">
-                        {t.originName} → {t.cityName} · {t.nights} night{t.nights === 1 ? "" : "s"} · {t.travelers} people
+                    <div className="min-w-0">
+                      <p className="eyebrow text-paper/50">
+                        <span className="text-signal">0{i + 1}</span> · {t.originName} → {t.cityName} · {t.nights} night
+                        {t.nights === 1 ? "" : "s"} · {t.travelers} people
                       </p>
-                      <p className="mt-1.5 font-display text-xl font-semibold tracking-tight sm:text-2xl">{t.eventTitle}</p>
+                      <p className="mt-1.5 font-display text-xl font-semibold tracking-tight sm:text-3xl">
+                        {t.eventTitle}
+                      </p>
+                      <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-eyebrow opacity-70 transition-opacity group-hover:opacity-100">
+                        Plan this trip
+                        <IconArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                      </span>
                     </div>
                     <div className="text-right">
-                      <p className="tnum font-display text-xl font-semibold sm:text-2xl">{formatINR(t.totalPaise)}</p>
-                      <p className="text-xs text-paper/50">{t.planLabel} · full trip</p>
+                      <p className="tnum font-display text-xl font-semibold sm:text-3xl">{formatINR(t.totalPaise)}</p>
+                      <p className="mt-1 text-xs text-paper/55">{t.planLabel} · full trip</p>
                     </div>
-                    <span className="sr-only">Plan this trip</span>
                   </Link>
                 </Reveal>
               ))}
               {sampleTrips.length === 0 ? (
-                <p className="py-5 text-sm text-paper/60">Pick any event and your starting city to generate a trip.</p>
+                <p className="border-b border-paper/15 py-6 text-sm text-paper/65">
+                  Pick any event and your starting city to generate a trip.
+                </p>
               ) : null}
             </div>
+
+            <Reveal className="lg:col-span-5" delay={0.1}>
+              <div className="relative">
+                <ParallaxImage
+                  src="/images/editorial-singer.jpg"
+                  alt="Singer performing under red and blue stage light"
+                  className="relative aspect-[4/5] w-full"
+                  sizes="(min-width:1024px) 38vw, 100vw"
+                  strength={30}
+                  dim={0.2}
+                />
+                <div className="absolute -bottom-5 -left-4 right-8 border border-paper/25 bg-ink p-5 sm:-left-6">
+                  <p className="eyebrow text-signal">Three plans, six lines, no surprises</p>
+                  <p className="mt-2 font-display text-lg font-medium leading-snug text-paper">
+                    Saver, best balance and comfort+ — every one itemised down to the buffer.
+                  </p>
+                </div>
+              </div>
+            </Reveal>
           </div>
         </div>
       </section>
 
       {/* ---------- 06 Budget CTA ---------- */}
-      <section id="plan" className="container-x scroll-mt-24 py-16 lg:py-24">
+      <section id="plan" className="container-x scroll-mt-24 py-20 lg:py-28">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
           <Reveal className="lg:col-span-6">
             <p className="num-tag">06 / Know the real cost</p>
@@ -428,34 +516,65 @@ export default async function HomePage() {
               Pick an event, tell us where you start and how many are going. We build three complete plans — lowest
               cost, balanced and comfortable — with transparent line items and honest price labels.
             </p>
+            <dl className="mt-8 grid grid-cols-2 gap-px border border-ink/15 bg-ink/15 sm:grid-cols-4">
+              {[
+                { k: "6", v: "line items" },
+                { k: "3", v: "plans to compare" },
+                { k: "5%", v: "buffer, stated" },
+                { k: "₹0", v: "hidden fees" },
+              ].map((s) => (
+                <div key={s.v} className="bg-paper px-4 py-4">
+                  <dt className="tnum font-display text-3xl font-semibold leading-none tracking-tight">{s.k}</dt>
+                  <dd className="mt-1.5 text-xs text-ink-60">{s.v}</dd>
+                </div>
+              ))}
+            </dl>
           </Reveal>
           <Reveal className="lg:col-span-6" delay={0.08}>
-            <BudgetQuickPlanner
-              events={quickEvents}
-              cities={quickCities}
-              defaultOrigin="chandigarh"
-            />
+            <BudgetQuickPlanner events={quickEvents} cities={quickCities} defaultOrigin="chandigarh" />
           </Reveal>
         </div>
       </section>
 
       {/* ---------- For organizers ---------- */}
       <section className="border-t border-ink/15 bg-paper-deep">
-        <div className="container-x flex flex-col items-start justify-between gap-6 py-12 md:flex-row md:items-center">
-          <div>
-            <p className="eyebrow text-signal">For organizers & partners</p>
+        <div className="container-x grid gap-10 py-12 lg:grid-cols-12 lg:items-center lg:py-16">
+          <div className="lg:col-span-7">
+            <p className="eyebrow text-signal">For organizers &amp; partners</p>
             <h2 className="display-title mt-2 max-w-2xl">
               Run events? Get discovered by people who are ready to travel for them.
             </h2>
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-60">
+              List an event, get it moderated, and appear next to the complete trip people need to get there — travel,
+              stay and food included.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href="/organizer" className="btn btn-ink btn-md">
+                Organizer portal
+              </Link>
+              <Link href="/legal#partners" className="btn btn-outline btn-md">
+                Partner with us
+              </Link>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-3">
-            <Link href="/organizer" className="btn btn-ink btn-md">
-              Organizer portal
-            </Link>
-            <Link href="/legal#partners" className="btn btn-outline btn-md">
-              Partner with us
-            </Link>
-          </div>
+          <Reveal className="lg:col-span-5">
+            <ParallaxImage
+              src="/images/wide-cheer.jpg"
+              alt="Crowd cheering at a live show"
+              className="relative aspect-[16/10] w-full"
+              sizes="(min-width:1024px) 38vw, 100vw"
+              strength={22}
+              dim={0.42}
+            >
+              <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 border border-paper/25 bg-ink px-4 py-3 text-paper">
+                <div>
+                  <p className="eyebrow text-paper/60">Organizer listing</p>
+                  <p className="mt-1 font-display text-lg font-semibold leading-tight">Submit once. Get reviewed.</p>
+                </div>
+                <IconArrowUpRight className="h-5 w-5 shrink-0 text-signal" />
+              </div>
+            </ParallaxImage>
+          </Reveal>
         </div>
       </section>
     </>

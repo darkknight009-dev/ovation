@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Marquee } from "@/components/motion/Marquee";
 
 export interface MarqueePoster {
@@ -32,7 +33,7 @@ export function PosterMarquee({
   return (
     <Marquee duration={duration} reverse={reverse} label={label} className={tone === "dark" ? "py-4" : "py-4"}>
       {events.map((e) => (
-        <a
+        <Link
           key={e.slug}
           href={`/events/${e.slug}`}
           tabIndex={-1}
@@ -49,7 +50,7 @@ export function PosterMarquee({
             />
           </div>
           <span className="sr-only">{e.title}</span>
-        </a>
+        </Link>
       ))}
     </Marquee>
   );

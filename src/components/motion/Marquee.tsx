@@ -33,7 +33,12 @@ export function Marquee({
         style={{ ["--marquee-duration" as string]: `${duration}s` }}
       >
         {[0, 1].map((copy) => (
-          <div key={copy} className="flex shrink-0 items-center" aria-hidden={copy === 1 ? "true" : undefined}>
+          <div
+            key={copy}
+            className="flex shrink-0 items-center"
+            aria-hidden={copy === 1 ? "true" : undefined}
+            inert={copy === 1 ? true : undefined}
+          >
             {children}
           </div>
         ))}
