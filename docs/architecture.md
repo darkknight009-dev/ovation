@@ -92,6 +92,18 @@ interface ProviderAdapter {
   `controllerchange` reload. Version updates are picked up on tab visibility.
 - Registration happens only in production builds (`PwaManager`). Offline status strip is always active.
 
+## Motion layer
+
+- `src/components/motion/`: `Reveal` (whileInView fade-up), `ParallaxImage` (client wrapper: scroll-linked `y`
+  drift on the image inside an `overflow-hidden` box, optional flat ink scrim, content children on top),
+  `Marquee` (server-safe CSS marquee with pause and reduced-motion fallback), `PosterMarquee` (event poster strip),
+  `CountUp` (animates only in view; no-JS fallback is the final value), `ScrollProgress` (spring progress bar),
+  `PageTransition` + `template.tsx` in `(site)`, `(admin)` and `(organizer)` (CSS-only route entrance),
+  `HeroIntro` (GSAP homepage hero) and `SmoothScroll` (Lenis, homepage only).
+- `src/components/events/CategoryShowcase.tsx`: desktop hover/focus preview card that follows the pointer with a
+  spring; plain links on touch and keyboard.
+- All parallax and reveal effects are decorative. No price, count or label depends on animation.
+
 ## Known trade-offs and limits
 
 - Analytics is first-party and table-based; no PostHog/Sentry in this build.

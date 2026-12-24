@@ -1,4 +1,4 @@
-# PROJECT_NAME — Event-Centric Travel & Experience Marketplace
+# Ovation — Event-Centric Travel & Experience Marketplace
 
 > **Every event is a journey.** Discover the event. Plan the journey. Compare the complete cost. Experience more.
 
@@ -6,8 +6,9 @@ An India-first, event-first travel marketplace. Users start with an event — no
 personalised, budget-aware plan for everything needed to attend: tickets, return travel, a stay near the venue, food,
 local transport and a small buffer. Every price carries a clear label: **Live**, **Estimated** or **Demo**.
 
-`PROJECT_NAME` is an intentional placeholder. Set `NEXT_PUBLIC_BRAND_NAME` (or edit `src/lib/brand.ts`) to rename
-the product everywhere — navigation, metadata, manifest, footer and notices.
+The working brand is **Ovation** — the applause at the end of a show — with the tagline *Every event is a journey.*
+The name is configured in one place: set `NEXT_PUBLIC_BRAND_NAME` (or edit `src/lib/brand.ts`) to rename the product
+everywhere — navigation, metadata, manifest, footer and notices.
 
 ---
 
@@ -197,7 +198,7 @@ src/
     go/[ref]/          development-provider notice page
     offline/           PWA offline fallback
     manifest.ts        web app manifest (brand-driven)
-  components/          layout, motion, events, planner, auth, portal, pwa, ui
+  components/          layout, motion (Reveal, ParallaxImage, Marquee, PosterMarquee, CountUp, ScrollProgress, PageTransition, HeroIntro, SmoothScroll), events (EventCard, ScrollRail, CategoryShowcase, BudgetQuickPlanner, TripCostPreview), planner, auth (LoginForm, SignupForm, AuthSplit), portal (PortalShell, PortalNav, EventForm, ModerationButtons, AnimatedBar), pwa, ui
   lib/
     engine/            pure domain engine: types, catalog, transport, plan, time
     auth/              password hashing, sessions, permissions

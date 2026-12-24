@@ -1,6 +1,7 @@
-# Design direction — “Afterhours”
+# Design direction — “Afterhours” for Ovation
 
-An editorial event-publication aesthetic for the marketing and discovery experience, with a dense, fast,
+The working brand is **Ovation** (*Every event is a journey.*). The visual language is called “Afterhours”: an
+editorial event-publication aesthetic for the marketing and discovery experience, with a dense, fast,
 conversion-focused application UI for planning and portals. One brand, one design system.
 
 ## Palette (strict)
@@ -36,10 +37,23 @@ No gradients as decoration, no glass effects, no extra brand colours, no emoji.
 
 ## Motion
 
-- **Homepage only:** GSAP hero entrance (masked line reveals, media clip reveal) and Lenis smooth scroll.
-- **Across the app:** Motion `whileInView` reveals and animated price counters (`AnimatedPrice`).
-- **Rules:** content is always visible without JS; `prefers-reduced-motion: reduce` disables all animation and smooth
-  scroll; no scroll-jacking, no custom cursors, no forced loading overlays. The planner and portals avoid GSAP/Lenis.
+- **Homepage:** GSAP hero entrance (masked line reveals, background clip reveal), Lenis smooth scroll, slow
+  cinematic zoom on hero photography (`.hero-zoom`), full-bleed parallax bands, poster marquee, animated counters,
+  cursor-following category preview, category preview, hover arrows and editorial reveals.
+- **Every route:** CSS `.page-enter` route transition (`template.tsx` per route group), thin Signal Red scroll
+  progress bar (`ScrollProgress`), animated scroll reveals (`Reveal`), parallax image headers (`ParallaxImage`),
+  paper grain overlay (`.grain`, 4.5% multiply).
+- **Components:** `Marquee` and `PosterMarquee` (pure CSS, duplicate track slide −50%, pause on hover/focus),
+  `CountUp` (counts only when in view; server HTML already holds the final value), `AnimatedPrice` (planner totals),
+  `AnimatedBar` (portal analytics bars), motion plan-panel switch in the planner (`AnimatePresence`).
+- **Images in the background:** homepage hero (`wide-gold.jpg`), trip inspiration band (`wide-crowd.jpg`), footer
+  (`wide-confetti.jpg`), organizer card (`wide-cheer.jpg`), events directory (`wide-crowd.jpg`), event detail and
+  trip header (event poster image), planner header and saved-trip header (event image / `wide-gold.jpg`), auth split
+  panel (image column). Every background photo has a flat ink scrim for text contrast — no gradient decoration.
+- **Rules:** content is always visible without JS (CSS entrances run on first paint, `CountUp` shows the final number
+  in SSR, marquees wrap in reduced motion); `prefers-reduced-motion: reduce` disables all animation, smooth scroll and
+  marquee motion; no scroll-jacking, no custom cursors, no forced loading overlays. The planner and portals avoid
+  GSAP/Lenis.
 
 ## Pages
 

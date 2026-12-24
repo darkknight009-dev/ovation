@@ -243,7 +243,7 @@ export default async function HomePage() {
                     <div>
                       <p className="eyebrow text-paper/50">Lowest weekend trip</p>
                       <p className="mt-1 font-display text-2xl font-semibold leading-none text-signal sm:text-3xl">
-                        <CountUp value={bestSamplePaise} format={(n) => formatINR(Math.round(n))} />
+                        <CountUp value={bestSamplePaise} unit="inr" />
                       </p>
                       <p className="mt-1.5 text-xs text-paper/55">complete trip, two people · demo prices</p>
                     </div>

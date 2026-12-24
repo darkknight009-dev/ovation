@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { hasPermission, requirePageUser } from "@/lib/auth/session";
+import { AnimatedBar } from "@/components/portal/AnimatedBar";
+import { CountUp } from "@/components/motion/CountUp";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Analytics" };
@@ -9,15 +11,6 @@ export const metadata: Metadata = { title: "Analytics" };
 function pct(part: number, whole: number): string {
   if (whole <= 0) return "—";
   return `${Math.round((part / whole) * 1000) / 10}%`;
-}
-
-function Bar({ value, max }: { value: number; max: number }) {
-  const width = max > 0 ? Math.max(2, Math.round((value / max) * 100)) : 0;
-  return (
-    <div className="h-2 w-full bg-ink-08" aria-hidden="true">
-      <div className="h-2 bg-signal" style={{ width: `${width}%` }} />
-    </div>
-  );
 }
 
 export default async function AdminAnalyticsPage() {
@@ -86,10 +79,12 @@ export default async function AdminAnalyticsPage() {
         {funnel.map((f) => (
           <div key={f.label} className="bg-paper p-5">
             <p className="eyebrow text-ink-60">{f.label}</p>
-            <p className="tnum mt-2 font-display text-4xl font-semibold leading-none">{f.value}</p>
+            <p className="tnum mt-2 font-display text-4xl font-semibold leading-none">
+              <CountUp value={f.value} />
+            </p>
             <p className="mt-1.5 text-xs text-ink-60">{f.hint}</p>
             <div className="mt-3">
-              <Bar value={f.value} max={maxFunnel} />
+              <AnimatedBar value={f.value} max={maxFunnel} />
             </div>
           </div>
         ))}
@@ -109,7 +104,7 @@ export default async function AdminAnalyticsPage() {
                     <span className="tnum shrink-0">{n}</span>
                   </div>
                   <div className="mt-1.5">
-                    <Bar value={n} max={maxViews} />
+                    <AnimatedBar value={n} max={maxViews} />
                   </div>
                 </li>
               ))}
@@ -132,7 +127,7 @@ export default async function AdminAnalyticsPage() {
                     <span className="tnum shrink-0">{n}</span>
                   </div>
                   <div className="mt-1.5">
-                    <Bar value={n} max={maxClicks} />
+                    <AnimatedBar value={n} max={maxClicks} />
                   </div>
                 </li>
               ))}

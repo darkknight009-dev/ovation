@@ -4,6 +4,8 @@ import { getPublishedEvents, priceRange } from "@/lib/events";
 import { formatDateIST, formatINR, rupeesToPaise, toISTDate } from "@/lib/format";
 import { EventCard, type CardEvent } from "@/components/events/EventCard";
 import { Reveal } from "@/components/motion/Reveal";
+import { ParallaxImage } from "@/components/motion/ParallaxImage";
+import { PosterMarquee } from "@/components/motion/PosterMarquee";
 import { IconArrowRight, IconSearch } from "@/components/ui/Icons";
 
 export const dynamic = "force-dynamic";
@@ -109,19 +111,40 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <section className="border-b border-ink/15">
+      <header className="relative isolate overflow-hidden bg-ink text-paper">
+        <ParallaxImage
+          src="/images/wide-crowd.jpg"
+          alt=""
+          className="absolute inset-0 -z-10"
+          sizes="100vw"
+          priority
+          strength={44}
+          dim={0.8}
+        />
         <div className="container-x pb-10 pt-10 lg:pb-14 lg:pt-16">
           <p className="eyebrow text-signal">Event directory</p>
           <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
-            <h1 className="display-section max-w-3xl">
+            <h1 className="display-section max-w-3xl text-paper">
               Find your next <span className="serif-accent">experience.</span>
             </h1>
-            <p className="tnum text-sm text-ink-60" aria-live="polite">
+            <p className="tnum text-sm text-paper/70" aria-live="polite">
               {events.length} of {all.length} event{all.length === 1 ? "" : "s"}
               {hasFilters ? " match your filters" : " across India"}
             </p>
           </div>
+        </div>
+        <div className="relative z-10 border-t border-paper/15 bg-ink/60">
+          <PosterMarquee
+            events={all.map((e) => ({ slug: e.slug, title: e.title, imageUrl: e.imageUrl, imageAlt: e.imageAlt }))}
+            size="sm"
+            duration={70}
+            label="Event posters"
+          />
+        </div>
+      </header>
 
+      <section className="border-b border-ink/15">
+        <div className="container-x pb-10 pt-8 lg:pb-12">
           {/* Category chips */}
           <div className="mt-8 flex flex-wrap gap-2" role="navigation" aria-label="Categories">
             <Link

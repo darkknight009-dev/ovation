@@ -2,19 +2,26 @@
 
 import { animate, useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { formatINR } from "@/lib/format";
+
+function formatValue(n: number, unit: "number" | "inr"): string {
+  if (unit === "inr") return formatINR(Math.round(n));
+  return Math.round(n).toLocaleString("en-IN");
+}
 
 /**
  * Number that counts up to its value when it scrolls into view.
  * The server markup already contains the final value, so nothing is hidden without JS.
+ * Pass `unit="inr"` to count an amount stored in paise.
  */
 export function CountUp({
   value,
-  format = (n: number) => Math.round(n).toLocaleString("en-IN"),
+  unit = "number",
   duration = 1.25,
   className = "",
 }: {
   value: number;
-  format?: (n: number) => string;
+  unit?: "number" | "inr";
   duration?: number;
   className?: string;
 }) {
@@ -35,7 +42,7 @@ export function CountUp({
 
   return (
     <span ref={ref} className={`tnum ${className}`}>
-      {format(display ?? value)}
+      {formatValue(display ?? value, unit)}
     </span>
   );
 }

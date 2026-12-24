@@ -17,10 +17,18 @@ const NAV = [
 export function SiteHeader({ user }: { user: { name: string } | null }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -36,8 +44,16 @@ export function SiteHeader({ user }: { user: { name: string } | null }) {
   };
 
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-ink/15 bg-paper">
-      <div className="bg-ink text-paper">
+    <header
+      className={`no-print sticky top-0 z-[60] border-b bg-paper transition-[border-color,box-shadow] duration-300 ${
+        scrolled ? "border-ink/25 shadow-[0_10px_30px_-24px_rgba(23,23,23,0.55)]" : "border-ink/15"
+      }`}
+    >
+      <div
+        className={`overflow-hidden bg-ink text-paper transition-[height,opacity] duration-300 ease-out ${
+          scrolled ? "h-0 opacity-0" : "h-8 opacity-100"
+        }`}
+      >
         <div className="container-x flex h-8 items-center justify-between gap-4 text-[10px] font-medium uppercase tracking-eyebrow">
           <span className="truncate">Development preview · prices are estimates, not live inventory</span>
           <span className="hidden shrink-0 text-paper/70 md:inline">{brand.launchCities.join(" · ")}</span>
@@ -50,7 +66,7 @@ export function SiteHeader({ user }: { user: { name: string } | null }) {
             <Link
               key={item.href}
               href={item.href}
-              className={`relative text-sm font-medium transition-colors hover:text-signal ${
+              className={`link-slide relative text-sm font-medium transition-colors hover:text-signal ${
                 isActive(item.href) ? "text-ink" : "text-ink-60"
               }`}
             >
@@ -94,7 +110,12 @@ export function SiteHeader({ user }: { user: { name: string } | null }) {
       </div>
 
       {open ? (
-        <div className="fixed inset-0 z-50 flex flex-col bg-paper lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+        <div
+          className="page-enter fixed inset-0 z-[80] flex flex-col bg-paper lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu"
+        >
           <div className="container-x flex h-16 items-center justify-between border-b border-ink/15">
             <Logo onClick={() => setOpen(false)} />
             <button

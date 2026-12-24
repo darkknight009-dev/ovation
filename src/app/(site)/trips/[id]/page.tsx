@@ -10,6 +10,7 @@ import type { GeneratedPlan } from "@/lib/engine/types";
 import { formatDateIST, formatDateTimeIST, formatDuration, formatINR } from "@/lib/format";
 import { ConfidenceBadge, SourceBadge } from "@/components/ui/badges";
 import { DeleteTripButton, PrintButton } from "@/components/trips/TripActions";
+import { ParallaxImage } from "@/components/motion/ParallaxImage";
 import { IconAlert, IconExternal } from "@/components/ui/Icons";
 
 export const dynamic = "force-dynamic";
@@ -46,8 +47,17 @@ export default async function TripDetailPage({ params }: { params: Promise<{ id:
 
   return (
     <article>
-      <header className="bg-ink text-paper">
-        <div className="container-x pb-10 pt-8">
+      <header className="relative isolate overflow-hidden bg-ink text-paper">
+        <ParallaxImage
+          src={event.imageUrl}
+          alt={event.imageAlt ?? event.title}
+          className="absolute inset-0 -z-10"
+          sizes="100vw"
+          strength={42}
+          dim={0.76}
+          imgClassName="hero-zoom"
+        />
+        <div className="container-x relative z-10 pb-10 pt-8 lg:pb-14 lg:pt-10">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <Link href="/trips" className="text-xs font-semibold uppercase tracking-eyebrow text-paper/60 transition-colors hover:text-paper">
               ← All saved trips

@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -11,6 +10,7 @@ import { EventCard, type CardEvent } from "@/components/events/EventCard";
 import { TripCostPreview } from "@/components/events/TripCostPreview";
 import { EventViewTracker } from "@/components/events/EventViewTracker";
 import { Reveal } from "@/components/motion/Reveal";
+import { ParallaxImage } from "@/components/motion/ParallaxImage";
 import { SourceBadge } from "@/components/ui/badges";
 import { IconArrowLeft, IconCalendar, IconClock, IconExternal, IconPin, IconTicket } from "@/components/ui/Icons";
 
@@ -70,65 +70,68 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
 
       <article>
         {/* Hero */}
-        <header className="bg-ink text-paper">
-          <div className="container-x pb-10 pt-8 lg:pb-14 lg:pt-10">
-            <Link href="/events" className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-eyebrow text-paper/60 transition-colors hover:text-paper">
+        <header className="relative isolate overflow-hidden bg-ink text-paper">
+          <ParallaxImage
+            src={event.imageUrl}
+            alt={event.imageAlt ?? event.title}
+            className="absolute inset-0 -z-10"
+            sizes="100vw"
+            priority
+            strength={46}
+            dim={0.7}
+            imgClassName="hero-zoom"
+          />
+          <div className="container-x relative z-10 flex min-h-[62vh] flex-col justify-between gap-12 pb-10 pt-8 lg:min-h-[66vh] lg:pb-14 lg:pt-10">
+            <Link
+              href="/events"
+              className="inline-flex w-fit items-center gap-2 text-xs font-semibold uppercase tracking-eyebrow text-paper/70 transition-colors hover:text-paper"
+            >
               <IconArrowLeft className="h-4 w-4" /> All events
             </Link>
-            <div className="mt-8 grid gap-10 lg:grid-cols-12">
-              <div className="lg:col-span-7">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="badge badge-signal-solid">{event.category.name}</span>
-                  <span className="badge border-paper/30 text-paper/70">Demo listing</span>
-                </div>
-                <h1 className="display-section mt-5 max-w-3xl text-paper">{event.title}</h1>
-                {event.subtitle ? <p className="mt-4 max-w-xl font-serif text-xl italic text-paper/75">{event.subtitle}</p> : null}
-                <dl className="mt-8 grid gap-5 border-t border-paper/15 pt-6 sm:grid-cols-3">
-                  <div>
-                    <dt className="eyebrow flex items-center gap-2 text-paper/50">
-                      <IconCalendar className="h-4 w-4" /> Date
-                    </dt>
-                    <dd className="mt-2 font-display text-lg font-medium leading-snug">{formatEventRange(ctx.startsAt, ctx.endsAt)}</dd>
-                    <dd className="mt-1 text-sm text-paper/60">{formatDateIST(ctx.startsAt, { weekday: true })}</dd>
-                  </div>
-                  <div>
-                    <dt className="eyebrow flex items-center gap-2 text-paper/50">
-                      <IconClock className="h-4 w-4" /> Time
-                    </dt>
-                    <dd className="tnum mt-2 font-display text-lg font-medium leading-snug">
-                      {formatDateTimeIST(ctx.startsAt).split(" · ")[1]}
-                    </dd>
-                    <dd className="tnum mt-1 text-sm text-paper/60">
-                      Ends {isMultiDay ? `${formatDateIST(ctx.endsAt, { weekday: true })} · ` : ""}
-                      {formatDateTimeIST(ctx.endsAt).split(" · ")[1]}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="eyebrow flex items-center gap-2 text-paper/50">
-                      <IconPin className="h-4 w-4" /> Venue
-                    </dt>
-                    <dd className="mt-2 font-display text-lg font-medium leading-snug">{event.venue.name}</dd>
-                    <dd className="mt-1 text-sm text-paper/60">
-                      {event.venue.cityName}, {event.venue.state}
-                    </dd>
-                  </div>
-                </dl>
+            <div className="max-w-4xl">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="badge badge-signal-solid">{event.category.name}</span>
+                <span className="badge border-paper/30 text-paper/80">Demo listing</span>
               </div>
-              <div className="lg:col-span-5">
-                <div className="relative aspect-[4/5] overflow-hidden">
-                  <Image
-                    src={event.imageUrl}
-                    alt={event.imageAlt ?? event.title}
-                    fill
-                    priority
-                    sizes="(min-width:1024px) 40vw, 100vw"
-                    className="object-cover"
-                  />
-                  <span className="absolute bottom-3 left-3 badge border-ink/20 bg-paper text-ink">
-                    Photo: event mood image · Unsplash
-                  </span>
+              <h1 className="display-section mt-5 max-w-3xl text-paper">{event.title}</h1>
+              {event.subtitle ? (
+                <p className="mt-4 max-w-xl font-serif text-xl italic text-paper/80">{event.subtitle}</p>
+              ) : null}
+              <dl className="mt-8 grid gap-5 border-t border-paper/25 pt-6 sm:grid-cols-3">
+                <div>
+                  <dt className="eyebrow flex items-center gap-2 text-paper/55">
+                    <IconCalendar className="h-4 w-4" /> Date
+                  </dt>
+                  <dd className="mt-2 font-display text-lg font-medium leading-snug">
+                    {formatEventRange(ctx.startsAt, ctx.endsAt)}
+                  </dd>
+                  <dd className="mt-1 text-sm text-paper/65">{formatDateIST(ctx.startsAt, { weekday: true })}</dd>
                 </div>
-              </div>
+                <div>
+                  <dt className="eyebrow flex items-center gap-2 text-paper/55">
+                    <IconClock className="h-4 w-4" /> Time
+                  </dt>
+                  <dd className="tnum mt-2 font-display text-lg font-medium leading-snug">
+                    {formatDateTimeIST(ctx.startsAt).split(" · ")[1]}
+                  </dd>
+                  <dd className="tnum mt-1 text-sm text-paper/65">
+                    Ends {isMultiDay ? `${formatDateIST(ctx.endsAt, { weekday: true })} · ` : ""}
+                    {formatDateTimeIST(ctx.endsAt).split(" · ")[1]}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="eyebrow flex items-center gap-2 text-paper/55">
+                    <IconPin className="h-4 w-4" /> Venue
+                  </dt>
+                  <dd className="mt-2 font-display text-lg font-medium leading-snug">{event.venue.name}</dd>
+                  <dd className="mt-1 text-sm text-paper/65">
+                    {event.venue.cityName}, {event.venue.state}
+                  </dd>
+                </div>
+              </dl>
+              <p className="mt-5 text-[11px] uppercase tracking-eyebrow text-paper/50">
+                Photo: event mood image · Unsplash · demo listing
+              </p>
             </div>
           </div>
         </header>

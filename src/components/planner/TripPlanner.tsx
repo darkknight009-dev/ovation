@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { buildCustomPlan, EngineError, suggestTripDates } from "@/lib/engine/plan";
 import { DEVELOPMENT_PROVIDERS, getCity, haversineKm, HOTEL_TIER_LABELS } from "@/lib/engine/catalog";
 import { addDays } from "@/lib/engine/time";
@@ -115,6 +116,7 @@ export function TripPlanner({
 }: TripPlannerProps) {
   const initialOrigin = cities.some((c) => c.slug === defaultOrigin) ? defaultOrigin : (cities[0]?.slug ?? "chandigarh");
   const initialDates = suggestTripDates(event, initialOrigin);
+  const reduce = useReducedMotion();
 
   const [origin, setOrigin] = useState(initialOrigin);
   const [travelers, setTravelers] = useState(Math.min(12, Math.max(1, defaultTravelers)));
@@ -459,6 +461,12 @@ export function TripPlanner({
 
         {result && activePlan ? (
           <div className="space-y-8">
+            {loading ? (
+              <div role="status" aria-label="Updating plans" className="h-0.5 w-full animate-pulse bg-signal">
+                <span className="sr-only">Updating plans…</span>
+              </div>
+            ) : null}
+
             {/* Plan tabs */}
             <section aria-label="Plans">
               <div className="flex items-center justify-between gap-3">
@@ -484,7 +492,7 @@ export function TripPlanner({
                         setSaveState("idle");
                         setSavedTripId(null);
                       }}
-                      className={`rounded-[2px] border p-4 text-left transition-colors ${
+                      className={`rounded-[2px] border p-4 text-left transition-[background-color,border-color,color,transform] duration-200 hover:-translate-y-0.5 ${
                         isActive ? "border-ink bg-ink text-paper" : "border-ink/20 hover:border-ink"
                       }`}
                     >
@@ -535,7 +543,15 @@ export function TripPlanner({
             </section>
 
             {/* Active plan */}
-            <section className="border border-ink/20" aria-label={`${activePlan.label} details`}>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={selectedType}
+                initial={reduce ? false : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduce ? undefined : { opacity: 0, y: -8 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <section className="border border-ink/20" aria-label={`${activePlan.label} details`}>
               <div className="border-b border-ink/15 p-5 sm:p-6">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="eyebrow text-signal">Step 3 · Your plan</span>
@@ -783,7 +799,9 @@ export function TripPlanner({
                   {formatDateTimeIST(result.generatedAt)} generated
                 </p>
               </div>
-            </section>
+                </section>
+              </motion.div>
+            </AnimatePresence>
 
             {/* Compare all */}
             <section>

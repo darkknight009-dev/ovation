@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -7,6 +6,7 @@ import { formatDateTimeIST, formatEventRange } from "@/lib/format";
 import { CITIES } from "@/lib/engine/catalog";
 import { getCurrentUser } from "@/lib/auth/session";
 import { TripPlanner } from "@/components/planner/TripPlanner";
+import { ParallaxImage } from "@/components/motion/ParallaxImage";
 import { IconArrowLeft } from "@/components/ui/Icons";
 
 export const dynamic = "force-dynamic";
@@ -43,29 +43,34 @@ export default async function PlanPage({
 
   return (
     <>
-      <header className="border-b border-ink/15 bg-ink text-paper">
-        <div className="container-x pb-8 pt-6 lg:pb-10">
+      <header className="relative isolate overflow-hidden bg-ink text-paper">
+        <ParallaxImage
+          src={event.imageUrl}
+          alt={event.imageAlt ?? event.title}
+          className="absolute inset-0 -z-10"
+          sizes="100vw"
+          priority
+          strength={40}
+          dim={0.76}
+          imgClassName="hero-zoom"
+        />
+        <div className="container-x relative z-10 pb-8 pt-6 lg:pb-12 lg:pt-8">
           <Link
             href={`/events/${event.slug}`}
-            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-eyebrow text-paper/60 transition-colors hover:text-paper"
+            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-eyebrow text-paper/65 transition-colors hover:text-paper"
           >
             <IconArrowLeft className="h-4 w-4" /> Back to event
           </Link>
-          <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
-            <div>
-              <p className="eyebrow text-signal">Trip planner</p>
-              <h1 className="display-section mt-3 max-w-3xl text-paper">
-                Plan the whole journey to <span className="serif-accent">{event.title}.</span>
-              </h1>
-              <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-paper/70">
-                <span>{formatEventRange(ctx.startsAt, ctx.endsAt)}</span>
-                <span>{event.venue.name}, {event.venue.cityName}</span>
-                <span>Starts {formatDateTimeIST(ctx.startsAt).split(" · ")[1]}</span>
-              </p>
-            </div>
-            <div className="relative hidden h-28 w-44 shrink-0 overflow-hidden lg:block">
-              <Image src={event.imageUrl} alt={event.imageAlt ?? event.title} fill sizes="176px" className="object-cover" />
-            </div>
+          <div className="mt-6 max-w-4xl">
+            <p className="eyebrow text-signal">Trip planner</p>
+            <h1 className="display-section mt-3 max-w-3xl text-paper">
+              Plan the whole journey to <span className="serif-accent">{event.title}.</span>
+            </h1>
+            <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-paper/75">
+              <span>{formatEventRange(ctx.startsAt, ctx.endsAt)}</span>
+              <span>{event.venue.name}, {event.venue.cityName}</span>
+              <span>Starts {formatDateTimeIST(ctx.startsAt).split(" · ")[1]}</span>
+            </p>
           </div>
         </div>
       </header>

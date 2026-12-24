@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { AuthSplit } from "@/components/auth/AuthSplit";
 import { getCurrentUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -17,8 +18,22 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (user) redirect(next);
 
   return (
-    <section className="container-x flex flex-col items-center py-12 lg:py-20">
+    <AuthSplit
+      image="/images/wide-gold.jpg"
+      imageAlt="Crowd with hands raised under golden stage lights"
+      kicker="Welcome back"
+      title={
+        <>
+          Your trips are <span className="serif-accent">waiting.</span>
+        </>
+      }
+      points={[
+        "Every saved plan keeps its full cost breakdown",
+        "Swap travel, stay or tickets and re-price instantly",
+        "Open your itinerary offline on the way there",
+      ]}
+    >
       <LoginForm next={next} />
-    </section>
+    </AuthSplit>
   );
 }
